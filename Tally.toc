@@ -1,0 +1,8 @@
+## Interface: 16001
+## Title: Tally
+## Notes: Always shows your experience on the experience bar, with the percent: XP: 54936/141200 (38.9%).
+## Author: Cody
+## Version: 0.1.0
+
+Core.lua
+Tally.lua
