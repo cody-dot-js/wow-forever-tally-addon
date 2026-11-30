@@ -19,55 +19,56 @@ local function Case(name, options, body)
   if not ok then error(name .. ": " .. message, 0) end
 end
 
-Case("each experience bar shows the amounts and the percent from login", {}, function()
-  -- The text is a child of the bar, so the game shows and hides it with the bar.
-  eq(Fake.Texts(1), "XP: 54936/141200 (38.9%)", "text on the bar of container 1")
-  eq(Fake.Texts(2), "XP: 54936/141200 (38.9%)", "text on the bar of container 2")
+Case("each experience bar shows the amounts and the percent from login, with no hover", {}, function()
+  eq(Fake.Seen(Fake.bars[1]), "XP: 54936/141200 (38.9%)", "text on the bar of container 1")
+  eq(Fake.Seen(Fake.bars[2]), "XP: 54936/141200 (38.9%)", "text on the bar of container 2")
   eq(#Fake.chat, 0, "chat lines")
 end)
 
 Case("the text follows your experience", {}, function()
   Fake.Gain(60000)
-  eq(Fake.Texts(1), "XP: 60000/141200 (42.4%)", "text after a kill")
-  -- A new level: the game sends the level event, then the new amounts.
-  Fake.xp, Fake.max = 1200, 150000
-  Fake.Event("PLAYER_LEVEL_UP")
-  eq(Fake.Texts(1), "XP: 1200/150000 (0.8%)", "text after a new level")
-  eq(Fake.Texts(2), "XP: 1200/150000 (0.8%)", "text on the second bar")
+  eq(Fake.Seen(Fake.bars[1]), "XP: 60000/141200 (42.4%)", "text after a kill")
+  Fake.Gain(1200, 150000)
+  eq(Fake.Seen(Fake.bars[1]), "XP: 1200/150000 (0.8%)", "text after a new level")
+  eq(Fake.Seen(Fake.bars[2]), "XP: 1200/150000 (0.8%)", "text on the second bar")
 end)
 
-Case("the game's own text on the bar is made invisible", {}, function()
-  eq(Fake.bars[1].OverlayFrame.Text.alpha, 0, "alpha of the game text on bar 1")
-  eq(Fake.bars[2].OverlayFrame.Text.alpha, 0, "alpha of the game text on bar 2")
+Case("a hover changes nothing: there is one text, and it stays", {}, function()
+  Fake.Hover(1, true)
+  eq(Fake.Seen(Fake.bars[1]), "XP: 54936/141200 (38.9%)", "text during the hover")
+  Fake.Hover(1, false)
+  eq(Fake.Seen(Fake.bars[1]), "XP: 54936/141200 (38.9%)", "text after the hover")
+  -- The add-on makes no text of its own: only the frame that waits for login.
+  eq(Fake.created, 1, "frames the add-on made")
 end)
 
-Case("a bar with no text of its own still gets the text", { noGameText = true }, function()
-  eq(Fake.Texts(1), "XP: 54936/141200 (38.9%)", "text")
-end)
-
-Case("the text has the font of the game's status bar text", {}, function()
-  eq(Fake.Lines(1)[1].font, "TextStatusBarText", "font")
-end)
-
-Case("a client with no status bar font gets a font that each client has", { noStatusFont = true }, function()
-  eq(Fake.Lines(1)[1].font, "GameFontHighlightSmall", "font")
-  eq(Fake.Texts(1), "XP: 54936/141200 (38.9%)", "text")
+Case("the other bars of the game keep their text and their hover", {}, function()
+  Fake.reputation:SetBarText("Reputation 5/10")
+  Fake.reputation:UpdateTextVisibility()
+  eq(Fake.Seen(Fake.reputation), "", "reputation text with no hover")
+  Fake.reputation.hovered = true
+  Fake.reputation:UpdateTextVisibility()
+  eq(Fake.Seen(Fake.reputation), "Reputation 5/10", "reputation text on hover")
 end)
 
 Case("at the level cap, with no experience to get, the text is empty", {}, function()
   Fake.Gain(0, 0)
-  eq(Fake.Texts(1), "", "text")
+  eq(Fake.Seen(Fake.bars[1]), "", "text")
 end)
 
-Case("a client with no experience bar in the expected place gets one chat line and no error", { noBars = true }, function()
-  eq(Fake.chat[1], "|cff66ccffTally|r: cannot find the experience bar of the game. No text is shown.", "chat")
-  eq(#Fake.chat, 1, "chat lines")
-  eq(Fake.Event("PLAYER_XP_UPDATE"), 0, "frames that still listen for experience")
-end)
+for what, options in pairs({
+  ["no experience bar in the expected place"] = { noBars = true },
+  ["experience bars with no text of their own"] = { noGameText = true },
+}) do
+  Case("a client with " .. what .. " gets one chat line and no error", options, function()
+    eq(Fake.chat[1], "|cff66ccffTally|r: cannot find the experience bar of the game. No text is changed.", "chat")
+    eq(#Fake.chat, 1, "chat lines")
+  end)
+end
 
 Case("the add-on does no work that it does not need", {}, function()
   for _, widget in ipairs(Fake.widgets) do
     eq(widget.scripts.OnUpdate, nil, "OnUpdate script")
+    eq(next(widget.events), nil, "registered events after login")
   end
-  eq(Fake.Event("PLAYER_LOGIN"), 0, "frames that still listen for login")
 end)

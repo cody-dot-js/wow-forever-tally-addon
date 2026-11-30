@@ -24,12 +24,14 @@ Do not change other add-ons, the `WTF` folder, or game files.
 
 Read [README.md](README.md) first: **How it works** and **Design rules**.
 
-- Put logic in `Core.lua` as a pure function, and add its cases to `tests/core_test.lua`. `Tally.lua` only reads the game API and owns the lines of text.
+- Put logic in `Core.lua` as a pure function, and add its cases to `tests/core_test.lua`. `Tally.lua` only reads the game API and hooks the text of the game's bars.
 - A change that a player sees gets a check in `tests/addon_test.lua`, through the fake game API. If the add-on calls a new game API, add it to `tests/fake_game.lua`.
 - Run `luajit tests/run.lua` after each change. Each file must print `ok`.
 - A new test must be able to fail: break the code, see the test fail, then restore the code.
-- Keep the text a child of the game's bar, so the game shows and hides it. Do not add an `OnUpdate` script.
-- Do not write to a field of a frame of the game. Only the alpha of the game's own text is set.
+- Use the game's own text on the bar. Do not make a second text on it: two texts in one place mix on hover.
+- Do not add an `OnUpdate` script or an event after login. The hooks on `SetBarText` and `UpdateTextVisibility` are the only triggers.
+- Do not write to a field of a frame of the game, and do not change a CVar. Only the text and the visibility of the bar's own font string are set.
+- The source of the game UI for a client build is on wago.tools (search `StatusTrackingBar` in the files of the build). Read it before you change how the bars are found.
 - A new add-on file goes in `Tally.toc` and in the file list in `tools/package.sh`. A new file that is not for the game goes in `.gitattributes`.
 - Run `tools/package.sh` after a commit that adds or removes a file.
 - You cannot run the game. Tell the user which behaviour is not tested in the game.
