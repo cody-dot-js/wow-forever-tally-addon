@@ -25,6 +25,16 @@ Case("each experience bar shows the amounts and the percent from login, with no 
   eq(#Fake.chat, 0, "chat lines")
 end)
 
+Case("the text is 1 unit below the middle of its bar", {}, function()
+  for i, bar in ipairs(Fake.bars) do
+    local points = bar.OverlayFrame.Text.points
+    eq(#points, 1, "anchors of the text on bar " .. i)
+    eq(points[1][1] .. " " .. points[1][3], "CENTER CENTER", "anchor")
+    eq(points[1][2], bar.OverlayFrame, "the text is attached to")
+    eq(points[1][4] .. "," .. points[1][5], "0,-1", "offset")
+  end
+end)
+
 Case("the text follows your experience", {}, function()
   Fake.Gain(60000)
   eq(Fake.Seen(Fake.bars[1]), "XP: 60000/141200 (42.4%)", "text after a kill")

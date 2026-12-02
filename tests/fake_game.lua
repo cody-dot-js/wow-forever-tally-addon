@@ -21,6 +21,10 @@ function methods:UnregisterEvent(event) self.events[event] = nil end
 function methods:SetText(text) self.text = text end
 function methods:Show() self.shown = true end
 function methods:SetShown(shown) self.shown = shown end
+function methods:ClearAllPoints() self.points = {} end
+function methods:SetPoint(point, relativeTo, relativePoint, x, y)
+  self.points[#self.points + 1] = { point, relativeTo, relativePoint, x, y }
+end
 
 function Fake.New(kind)
   local widget = { kind = kind, scripts = {}, events = {}, shown = false }

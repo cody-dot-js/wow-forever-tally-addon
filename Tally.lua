@@ -11,6 +11,10 @@
 local _, ns = ...
 local Core = ns.Core
 
+-- The game puts the text 1 unit above the middle of the bar, which looks too
+-- high. This offset from the middle looks centred.
+local OFFSET_Y = -1
+
 --- Runs after the game sets the text of a bar, or shows or hides it.
 local function Apply(bar)
   local text = bar.OverlayFrame.Text
@@ -42,6 +46,9 @@ events:SetScript("OnEvent", function(self, event)
   for _, bar in ipairs(bars) do
     hooksecurefunc(bar, "SetBarText", Apply)
     hooksecurefunc(bar, "UpdateTextVisibility", Apply)
+    local text = bar.OverlayFrame.Text
+    text:ClearAllPoints()
+    text:SetPoint("CENTER", bar.OverlayFrame, "CENTER", 0, OFFSET_Y)
     Apply(bar)
   end
   if #bars == 0 then
